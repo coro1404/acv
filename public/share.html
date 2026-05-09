@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>QR-Code – Visitenkarte</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .qr-page { min-height: 100vh; display: flex; flex-direction: column; }
+    .qr-hero {
+      position: relative;
+      width: 100%;
+      height: 200px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 100%);
+      overflow: hidden;
+    }
+    .qr-hero > img { width: 100%; height: 100%; object-fit: cover; }
+    .qr-hero-logo {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .qr-hero-logo img {
+      width: auto;
+      height: auto;
+      max-width: 55%;
+      max-height: 55%;
+      object-fit: contain;
+    }
+    .qr-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 48px;
+      padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    }
+    .qr-wrap {
+      background: #fff;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    }
+    .qr-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: min(320px, 85vw);
+      min-width: 200px;
+    }
+    .qr-hint {
+      margin-top: 24px;
+      font-size: 1rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .qr-back {
+      display: inline-block;
+      margin-top: 28px;
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .qr-back:hover { color: var(--text); }
+    @media (max-height: 900px) and (max-width: 767px) {
+      .qr-hero { height: clamp(72px, 18vh, 140px); }
+      .qr-body { padding: 20px 16px 32px; }
+      .qr-wrap { padding: 14px; }
+      .qr-wrap img { max-width: min(280px, 82vw); }
+      .qr-hint { margin-top: 16px; font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body class="qr-page">
+  <div class="qr-hero" id="qrHero">
+    <img id="qrHeaderImg" src="" alt="" style="display:none">
+    <div class="qr-hero-logo" id="qrHeroLogoWrap" style="display:none">
+      <img id="qrCompanyLogoImg" src="" alt="">
+    </div>
+  </div>
+  <div class="qr-body">
+    <div class="qr-wrap">
+      <img id="qrImage" src="" alt="QR-Code zur Visitenkarte" width="400" height="400">
+    </div>
+    <p class="qr-hint" id="qrHint">Mit der Kamera scannen für die Visitenkarte</p>
+    <a href="/" class="qr-back" id="qrBack">← Zurück zur Karte</a>
+  </div>
+  <script>
+    (function () {
+      var headerImg = document.getElementById('qrHeaderImg');
+      var logoWrap = document.getElementById('qrHeroLogoWrap');
+      var logoImg = document.getElementById('qrCompanyLogoImg');
+      var qrImg = document.getElementById('qrImage');
+      var hint = document.getElementById('qrHint');
+      var backLink = document.getElementById('qrBack');
+
+      fetch('/api/card')
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
+        .then(function (card) {
+          var profileUrl = (card.publicUrl && card.publicUrl.trim()) ? card.publicUrl.trim().replace(/\/$/, '') : (window.location.origin + '/');
+          if (card.colorScheme) {
+            var r = document.documentElement;
+            if (card.colorScheme.primary) r.style.setProperty('--primary', card.colorScheme.primary);
+            if (card.colorScheme.secondary) r.style.setProperty('--secondary', card.colorScheme.secondary);
+            if (card.colorScheme.accent) r.style.setProperty('--accent', card.colorScheme.accent);
+            if (card.colorScheme.text) r.style.setProperty('--text', card.colorScheme.text);
+            if (card.colorScheme.textMuted) r.style.setProperty('--text-muted', card.colorScheme.textMuted);
+          }
+          if (card.headerImage) {
+            headerImg.src = '/uploads/' + card.headerImage;
+            headerImg.alt = 'Header';
+            headerImg.style.display = 'block';
+          }
+          if (card.companyLogo && logoWrap && logoImg) {
+            logoImg.src = '/uploads/' + card.companyLogo;
+            logoImg.alt = card.company || 'Logo';
+            logoWrap.style.display = 'flex';
+          } else if (logoWrap && logoImg) {
+            logoImg.removeAttribute('src');
+            logoWrap.style.display = 'none';
+          }
+          qrImg.src = '/api/qrcode?url=' + encodeURIComponent(profileUrl);
+          var name = [card.firstName, card.lastName].filter(Boolean).join(' ') || 'Visitenkarte';
+          document.title = name + ' – QR-Code';
+        })
+        .catch(function () {
+          hint.textContent = 'Visitenkarte konnte nicht geladen werden.';
+          backLink.href = '/';
+        });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin – Visitenkarte</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div id="loginScreen">
+    <div class="login-box">
+      <h1>Admin</h1>
+      <p class="login-hint">Passwort aus .env (ADMIN_PASSWORD)</p>
+      <form id="loginForm">
+        <input type="password" id="loginPassword" placeholder="Passwort" required autocomplete="current-password">
+        <button type="submit">Anmelden</button>
+      </form>
+      <p id="loginError" class="error" style="display:none">Falsches Passwort.</p>
+    </div>
+  </div>
+  <div id="adminScreen" style="display:none">
+    <header class="admin-header">
+      <a href="/">← Zur Visitenkarte</a>
+      <button type="button" id="logoutBtn">Abmelden</button>
+    </header>
+    <main class="admin-main">
+      <h1>Visitenkarte bearbeiten</h1>
+      <form id="cardForm">
+        <section class="admin-section">
+          <h2>Bilder</h2>
+          <div class="image-uploads">
+            <div class="image-field">
+              <label>Header-Bild</label>
+              <div class="thumb-wrap thumb-wrap--header">
+                <img id="thumbHeader" class="thumb thumb--header" alt="Aktuelles Header-Bild">
+              </div>
+              <input type="file" id="headerImage" accept="image/jpeg,image/png">
+              <p class="current" id="currentHeader">—</p>
+            </div>
+            <div class="image-field">
+              <label>Profilbild (auch Favicon)</label>
+              <div class="thumb-wrap thumb-wrap--profile">
+                <img id="thumbProfile" class="thumb thumb--profile" alt="Aktuelles Profilbild">
+              </div>
+              <input type="file" id="profileImage" accept="image/jpeg,image/png">
+              <p class="current" id="currentProfile">—</p>
+            </div>
+            <div class="image-field">
+              <label>Company Logo</label>
+              <div class="thumb-wrap thumb-wrap--logo">
+                <img id="thumbCompanyLogo" class="thumb thumb--logo" alt="Aktuelles Company Logo">
+              </div>
+              <input type="file" id="companyLogo" accept="image/jpeg,image/png">
+              <p class="hint">Wird zentral auf dem Header-Bild angezeigt (transparenter Hintergrund z. B. PNG empfohlen).</p>
+              <p class="current" id="currentCompanyLogo">—</p>
+            </div>
+            <div class="profile-options">
+              <label>Profilbild Position
+                <select id="profileImagePosition">
+                  <option value="left">Links</option>
+                  <option value="center" selected>Mittig</option>
+                  <option value="right">Rechts</option>
+                </select>
+              </label>
+              <label>Profilbild Form
+                <select id="profileImageShape">
+                  <option value="round" selected>Rund</option>
+                  <option value="square">Eckig</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </section>
+        <section class="admin-section">
+          <h2>Texte</h2>
+          <div class="form-grid">
+            <label>Claim / Tagline <input type="text" id="claim" placeholder="z. B. Ihr Partner für …"></label>
+            <label>Vorname <input type="text" id="firstName"></label>
+            <label>Nachname <input type="text" id="lastName"></label>
+            <label>Firma <input type="text" id="company"></label>
+            <label>Position <input type="text" id="jobTitle"></label>
+            <label>E-Mail <input type="email" id="email"></label>
+            <label>Private E-Mail-Adresse <input type="email" id="privateEmail" placeholder="privat@example.com"></label>
+            <label>Telefon <input type="tel" id="phone"></label>
+            <label>Website <input type="url" id="website" placeholder="https://…"></label>
+          </div>
+        </section>
+        <section class="admin-section">
+          <h2>Adresse</h2>
+          <p class="hint">Firma postalisch ist der führende Firmenname für die postalische Anschrift (Karte und vCard). Land wird auf der Karte nicht angezeigt.</p>
+          <div class="form-grid">
+            <label>Firma postalisch <input type="text" id="companyPostal" placeholder="Firmenname für Anschrift"> <span class="hint-inline">Leitender Name für Firmenanschrift</span></label>
+            <label>Straße <input type="text" id="street"></label>
+            <label>PLZ <input type="text" id="zip"></label>
+            <label>Ort <input type="text" id="city"></label>
+            <label>Land <input type="text" id="country"></label>
+            <label>Standort <input type="text" id="location" placeholder="z. B. Stadt / Region"> <span class="hint-inline">Wird auf der Karte unter der Adresse angezeigt.</span></label>
+            <label>Geburtstag <input type="text" id="birthday" placeholder="TT.MM oder TT.MM.JJJJ"></label>
+          </div>
+          <p class="hint">Geburtstag: optional, nur Tag.Monat (z. B. 15.4) oder Tag.Monat.Jahr (z. B. 15.4.1990). Erscheint in der heruntergeladenen vCard.</p>
+        </section>
+        <section class="admin-section">
+          <h2>ALTCHA-Schutz</h2>
+          <p class="hint">Schützt den Zugriff auf die Karte und den vCard-Download vor Bots. Bei Aktivierung muss zuerst ALTCHA gelöst werden.</p>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="altchaProtected" autocomplete="off">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Seite durch ALTCHA schützen</span>
+          </label>
+          <div id="altchaKeysWrap" class="altcha-keys-wrap" style="display:none">
+            <label>ALTCHA Secret Key <input type="password" id="altchaSecret" placeholder="starker geheimer Schlüssel"></label>
+          </div>
+        </section>
+        <section class="admin-section">
+          <h2>Sichtbarkeit / Suchmaschinen</h2>
+          <p class="hint">Standard: nicht indizieren. Wenn aktiviert, wird die Karte suchmaschinenfreundlich ausgeliefert (Meta, Open Graph, Canonical).</p>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="allowIndexing" autocomplete="off">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Von Suchmaschinen indexieren lassen</span>
+          </label>
+        </section>
+        <section class="admin-section">
+          <h2>Farben</h2>
+          <p class="hint">Vorlage wählen oder unten individuell anpassen.</p>
+          <div class="color-presets">
+            <button type="button" class="color-preset-btn" data-preset="dark">Dunkel elegant</button>
+            <button type="button" class="color-preset-btn" data-preset="light">Hell elegant</button>
+            <button type="button" class="color-preset-btn" data-preset="blue">Klassisch blau</button>
+            <button type="button" class="color-preset-btn" data-preset="forest">Dunkel Grün</button>
+            <button type="button" class="color-preset-btn" data-preset="warm">Warm Terrakotta</button>
+            <button type="button" class="color-preset-btn" data-preset="slate">Slate Indigo</button>
+            <button type="button" class="color-preset-btn" data-preset="midnight">Midnight</button>
+            <button type="button" class="color-preset-btn" data-preset="burgundy">Burgunder</button>
+            <button type="button" class="color-preset-btn" data-preset="navy">Navy</button>
+            <button type="button" class="color-preset-btn" data-preset="charcoal">Charcoal</button>
+            <button type="button" class="color-preset-btn" data-preset="sage">Sage</button>
+            <button type="button" class="color-preset-btn" data-preset="cream">Creme</button>
+          </div>
+          <div class="color-grid">
+            <label>Primär <input type="color" id="primary" value="#1a1a2e"></label>
+            <label>Sekundär <input type="color" id="secondary" value="#16213e"></label>
+            <label>Akzent <input type="color" id="accent" value="#0f3460"></label>
+            <label>Text <input type="color" id="text" value="#eaeaea"></label>
+            <label>Text gedämpft <input type="color" id="textMuted" value="#a0a0a0"></label>
+          </div>
+        </section>
+        <section class="admin-section">
+          <h2>Social & Links</h2>
+          <p class="hint">URL leer lassen, um den Eintrag nicht anzuzeigen.</p>
+          <div class="social-fields" id="socialFields"></div>
+        </section>
+        <section class="admin-section">
+          <h2>QR-Code</h2>
+          <p class="hint">QR-Code zur Profil-URL mit Profilbild in der Mitte. URL anpassen und Bild lädt automatisch.</p>
+          <label>Profil-URL (z. B. https://deine-domain.de)
+            <input type="url" id="profileUrl" placeholder="https://…">
+          </label>
+          <div class="qrcode-wrap">
+            <img id="qrcodeImage" src="" alt="QR-Code" class="qrcode-img">
+            <a id="qrcodeDownload" href="#" download="visitenkarte-qr.png" class="qrcode-dl">QR-Code herunterladen</a>
+          </div>
+        </section>
+      </form>
+    </main>
+  </div>
+  <script src="/js/icons.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

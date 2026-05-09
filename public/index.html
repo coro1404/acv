@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Digitale Visitenkarte</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="card-hero" id="hero">
+    <img id="headerImg" src="" alt="" style="display:none">
+    <div class="card-hero-logo" id="heroLogoWrap" style="display:none">
+      <img id="companyLogoImg" src="" alt="">
+    </div>
+  </div>
+  <div class="card-wrap">
+    <div class="card-profile-wrap" id="cardProfileWrap">
+      <img id="profileImg" class="card-avatar" src="" alt="Profil">
+    </div>
+    <div class="card-body">
+      <div class="card-name-row">
+        <h1 class="card-name" id="name"></h1>
+        <a href="/share" class="teilen-btn" id="teilenBtn" aria-label="QR-Code teilen" title="QR-Code teilen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          Teilen
+        </a>
+      </div>
+      <p class="card-jobtitle" id="jobTitle"></p>
+      <p class="card-company" id="company"></p>
+      <p class="card-claim" id="claim"></p>
+      <div class="card-details" id="details"></div>
+      <div class="card-socials" id="socials"></div>
+      <button type="button" class="vcard-btn" id="vcardBtn" aria-label="Kontakt als vCard speichern">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Kontakt speichern (vCard)
+      </button>
+    </div>
+    <p class="footer-admin"><a href="/admin.html">Admin</a></p>
+  </div>
+  <div class="profile-fullscreen" id="profileFullscreen" role="button" tabindex="-1" aria-label="Profilbild schließen">
+    <img id="profileFullscreenImg" src="" alt="Profilbild">
+  </div>
+  <script src="/js/icons.js"></script>
+  <script src="/js/card.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Bestätigung – Digitale Visitenkarte</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body class="gate-page">
+  <div class="gate-box">
+    <h1 class="gate-title">Digitale Visitenkarte</h1>
+    <p class="gate-hint">Bitte bestätigen Sie, dass Sie kein Roboter sind, um die Visitenkarte anzuzeigen.</p>
+    <form id="altchaGateForm" method="post" action="/api/altcha-gate">
+      <altcha-widget id="altchaWidget" challenge="/api/altcha-challenge" challengeurl="/api/altcha-challenge" name="altcha" auto="onload" hidefooter></altcha-widget>
+    </form>
+    <p class="gate-loading" id="gateLoading">Laden…</p>
+  </div>
+  <script async defer type="module" src="https://cdn.jsdelivr.net/gh/altcha-org/altcha/dist/altcha.min.js"></script>
+  <script>
+    (function () {
+      var loadingEl = document.getElementById('gateLoading');
+      var widget = document.getElementById('altchaWidget');
+      var form = document.getElementById('altchaGateForm');
+      var submitted = false;
+      if (!widget || !form) return;
+      if (loadingEl) loadingEl.textContent = 'Prüfung läuft …';
+
+      function logClient(event, detail) {
+        try {
+          fetch('/api/altcha-client-log', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              event: event,
+              detail: detail || {}
+            })
+          });
+        } catch (e) {}
+      }
+
+      logClient('gate_init', { href: window.location.href });
+      fetch('/api/altcha-challenge?probe=1').then(function (r) {
+        logClient('challenge_probe', { message: 'status=' + r.status });
+      }).catch(function (e) {
+        logClient('challenge_probe_error', { message: String(e && e.message || e) });
+      });
+
+      widget.addEventListener('load', function () {
+        logClient('widget_load');
+      });
+
+      widget.addEventListener('verified', function () {
+        if (submitted) return;
+        submitted = true;
+        if (loadingEl) loadingEl.textContent = 'Bestätigung …';
+        var payload = (form.querySelector('input[name="altcha"]') || {}).value || '';
+        logClient('widget_verified', { payloadLength: payload.length });
+        // Natives Form-Submit nutzt den vom Widget gesetzten hidden input "altcha".
+        setTimeout(function () { form.submit(); }, 0);
+      });
+
+      widget.addEventListener('statechange', function (ev) {
+        if (!loadingEl || !ev || !ev.detail || submitted) return;
+        logClient('statechange', { state: ev.detail.state });
+        if (ev.detail.state === 'error') {
+          loadingEl.textContent = 'Fehlgeschlagen. Bitte erneut versuchen.';
+        } else if (ev.detail.state === 'verifying') {
+          loadingEl.textContent = 'Prüfung läuft …';
+        } else if (ev.detail.state === 'unverified') {
+          loadingEl.textContent = 'Bitte bestätigen …';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

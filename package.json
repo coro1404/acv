@@ -1,0 +1,23 @@
+{
+  "name": "digital-business-card",
+  "version": "1.0.0",
+  "description": "Digital business card with admin and vCard export",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "altcha-lib": "^2.0.3",
+    "compression": "^1.8.1",
+    "cookie-parser": "^1.4.7",
+    "cookie-session": "^2.1.1",
+    "express": "^5.2.1",
+    "multer": "^2.1.1",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.34.5"
+  }
+}

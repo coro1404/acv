@@ -1,0 +1,18 @@
+services:
+  web:
+    build: .
+    ports:
+      - "7766:7766"
+    environment:
+      - NODE_ENV=production
+      - PORT=7766
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - PUBLIC_URL=${PUBLIC_URL}
+    volumes:
+      - card-data:/app/data
+      - card-uploads:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  card-data:
+  card-uploads:

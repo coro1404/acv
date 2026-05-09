@@ -1,0 +1,198 @@
+# Digitale Visitenkarte
+
+Node.js-Webseite für eine digitale Business-Card mit Admin-Bereich, vCard-Export, Bot-Schutz für E-Mail/Telefon und optionalem ALTCHA-Gate (v1-Challenge/Verify-Flow).
+
+## Features
+
+- **Visitenkarte**: Header-Bild, Profilbild, Firmen-Logo, Claim, Name, Firma, Position, E-Mail, Telefon, Website, postalische Firmenanschrift und Standort
+- **Bot-Schutz**: E-Mail und Telefon werden erst nach Klick auf „E-Mail anzeigen“ / „Telefon anzeigen“ sichtbar (nicht an Crawler ausgeliefert)
+- **vCard**: Button „Kontakt speichern (vCard)“ lädt eine .vcf-Datei inkl. komprimiertem Profilbild (max. 400x400), Geburtstag (optional), geschäftlicher und privater E-Mail-Adresse sowie postalischer Firmenanschrift
+- **ALTCHA (optional)**: Wenn im Admin aktiviert, erscheint beim **ersten Aufruf** (inkl. `curl` oder erstem Besuch) zuerst nur eine Bestätigungsseite. Nach bestandenem ALTCHA wird ein Cookie gesetzt; danach wird die eigentliche Karten-Seite angezeigt. vCard-Download funktioniert dann ohne erneutes Captcha.
+- **Favicon**: Zeigt das Profilbild
+- **Social-Links**: LinkedIn, Mastodon, Signal, X, GitHub, Instagram, Facebook, Telegram, WhatsApp, Xing, Website – mit Icons
+- **Teilen / QR-Code**: Seite `/share` mit QR-Code zur Visitenkarte (optional mit Profilbild in der Mitte)
+- **Admin** (`/admin.html`): Alle Texte bearbeiten, Header-, Profil- und Firmen-Logo hochladen, Farben anpassen, ALTCHA aktivieren und Secret-Key eintragen
+- **Neue Admin-Felder**: `Firma postalisch`, `Standort`, `Geburtstag` (`TT.MM` oder `TT.MM.JJJJ`), `Private E-Mail-Adresse`
+
+## Start mit Docker (Port 7766)
+
+1. Passwort setzen:
+   ```bash
+   cp .env.example .env
+   # .env bearbeiten: ADMIN_PASSWORD=dein-sicheres-passwort
+   ```
+
+2. Starten:
+   ```bash
+   docker compose up -d
+   ```
+
+3. Im Browser: **http://localhost:7766**
+
+4. Admin: **http://localhost:7766/admin.html** – Anmeldung mit dem Passwort aus `.env`
+
+### Image bauen, versionieren und in eine Registry pushen
+
+Das Image wird aus dem Projektroot mit dem vorhandenen `Dockerfile` gebaut. Daten und Uploads gehören **nicht** ins Image — sie werden wie in `docker-compose.yml` über Volumes angebunden.
+
+**Namenskonvention und Versionierung**
+
+- Repository-Pfad entspricht Registry + optional Namespace + Image-Name, z. B. `docker.io/dein-user/acv` oder `ghcr.io/dein-org/acv`.
+- **Semantische Versionen** sind üblich: `MAJOR.MINOR.PATCH` (Beispiel: `1.4.2`). Releases erhalten eigene Tags (`1.4.2`, optional `v1.4.2`); häufig wird zusätzlich `latest` auf die stabile Aktuelle gesetzt.
+
+**Aus dem Repo bauen und taggen** (Projektroot, Platzhalter ersetzen):
+
+```bash
+export REGISTRY=docker.io          # oder ghcr.io
+export NAMESPACE=dein-user         # Docker Hub: Benutzer/Organisation; GHCR: GitHub-User oder -Org
+export IMAGE=acv
+export VERSION=1.0.0              # echte Release-Version setzen
+
+docker build -t "$REGISTRY/$NAMESPACE/$IMAGE:$VERSION" .
+docker tag "$REGISTRY/$NAMESPACE/$IMAGE:$VERSION" "$REGISTRY/$NAMESPACE/$IMAGE:latest"
+```
+
+**Docker Hub (`docker.io`)**
+
+1. Konto unter [Docker Hub](https://hub.docker.com/) anlegen, ein Repository (z. B. `dein-user/acv`) erstellen.
+2. Anmelden: `docker login`
+3. Pushen:
+   ```bash
+   docker push "$REGISTRY/$NAMESPACE/$IMAGE:$VERSION"
+   docker push "$REGISTRY/$NAMESPACE/$IMAGE:latest"
+   ```
+
+**GitHub Container Registry (`ghcr.io`)**
+
+1. Klassisches Personal Access Token (PAT) mit Berechtigung `write:packages` (und bei privaten Repos ggf. `read:packages`) oder GitHub Actions nutzen.
+2. Anmelden:
+   ```bash
+   echo "$GITHUB_TOKEN" | docker login ghcr.io -u DEIN_GITHUB_USERNAME --password-stdin
+   ```
+3. Image-Tag z. B. `ghcr.io/dein-org/acv:1.0.0`; anschließend `docker push` wie oben.
+
+**Version aus Git ableiten** (optional, statt `$VERSION` manuell):
+
+```bash
+VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "0.0.0-$(git rev-parse --short HEAD)")
+```
+
+**Deployed Image per Compose nutzen**
+
+Statt `build: .` kann der Dienst festes `image:` verwenden:
+
+```yaml
+services:
+  web:
+    image: ghcr.io/dein-org/acv:1.0.0
+    # ports, environment, volumes wie bisher …
+```
+
+So bleibt die Umgebung an einer **immutable** Image-Revision festgenagelt; ein Update ist ein erneuter Build mit neuem Versions-Tag und `docker compose pull && docker compose up -d`.
+
+### ALTCHA (Eingangs-Gate)
+
+Im Admin unter **„ALTCHA-Schutz“** kann ein Gate aktiviert werden:
+
+- **Schalter**: „Seite durch ALTCHA schützen“ – aktiviert das Gate für die gesamte Seite.
+- **ALTCHA Secret Key**: Freier geheimer Schlüssel (z. B. langes zufälliges Passwort), wird nur serverseitig verwendet.
+
+**Ablauf bei aktiviertem Gate:**
+
+1. Aufruf von `/` (z. B. `curl https://deine-domain/` oder erster Besuch im Browser) liefert **nur** die Gate-Seite: Titel, Hinweistext und ALTCHA-Widget – keine Karten-Daten.
+2. Nach erfolgreicher ALTCHA-Bestätigung wird das Formular an `POST /api/altcha-gate` gesendet, Server prüft die Lösung, setzt Cookie `acv_gate` (30 Min. gültig) und leitet auf `/` weiter.
+3. Beim erneuten Laden von `/` wird mit gültigem Cookie die **normale Visitenkarten-HTML** ausgeliefert.
+4. vCard-Download (`GET /api/vcard`) ist mit gültigem Gate-Cookie möglich – kein zweites Captcha.
+
+#### Kurze ALTCHA-Setup-Anleitung
+
+1. Im Admin (`/admin.html`) den Bereich **ALTCHA-Schutz** öffnen.
+2. Schalter **„Seite durch ALTCHA schützen“** aktivieren.
+3. Ein starkes Geheimnis in **ALTCHA Secret Key** eintragen (mindestens 32 Zeichen, zufällig).
+4. Speichern (passiert automatisch nach kurzer Verzögerung).
+5. Seite neu laden und prüfen: Beim ersten Aufruf erscheint die ALTCHA-Gate-Seite, danach wird die Karte freigeschaltet.
+
+Beispiel zum Erzeugen eines Secrets (Linux/macOS):
+
+```bash
+openssl rand -base64 48
+```
+
+#### Smoke-Test (ALTCHA-Gate)
+
+1. ALTCHA im Admin aktivieren und Secret setzen.
+2. Browser ohne Gate-Cookie:
+   - `GET /` zeigt zuerst die Gate-Seite.
+3. Challenge prüfen:
+   - `GET /api/altcha-challenge` liefert ein JSON mit typischen v1-Feldern wie `challenge`, `salt`, `algorithm`, `maxnumber`, `signature`.
+4. Widget im Browser bestätigen:
+   - `POST /api/altcha-gate` setzt Cookie `acv_gate` und leitet auf `/` weiter.
+5. Danach:
+   - `GET /` liefert die Karten-Seite.
+   - `GET /api/vcard` funktioniert mit gültigem Gate-Cookie ohne erneutes Captcha.
+
+Optionales Debugging:
+
+- Mit `ALTCHA_DEBUG=1` werden zusätzliche ALTCHA-Diagnose-Logs aktiviert.
+- Ohne diese Variable läuft nur minimales, produktionsnahes Logging.
+
+## Lokal ohne Docker
+
+```bash
+cp .env.example .env
+# ADMIN_PASSWORD in .env setzen
+npm install
+PORT=7766 node server.js
+```
+
+## Umgebung
+
+| Variable          | Beschreibung                                                                 |
+|-------------------|-------------------------------------------------------------------------------|
+| `ADMIN_PASSWORD`  | Passwort für den Admin-Bereich                                                |
+| `PORT`            | Server-Port (Standard: 7766)                                                  |
+| `PUBLIC_URL`      | Öffentliche URL der Karte (z. B. `https://card.example.com`) bei Reverse-Proxy; wird für QR-Code und geteilte Links genutzt. Ohne Angabe wird die aufgerufene Origin verwendet. |
+| `SESSION_SECRET`  | Optional. Geheimer Schlüssel für Admin-Session-Cookies. Standard: `ADMIN_PASSWORD` + `-session-secret`. Bei mehreren Instanzen eigenen Wert setzen. |
+| `NODE_ENV`        | Optional. Bei `production` wird das ALTCHA-Gate-Cookie nur über HTTPS gesendet (`secure`). |
+
+**Persistente Speicherung:** Alle Daten liegen dauerhaft auf der Festplatte:
+- Karten-Daten (Texte, Farben, Einstellungen, ALTCHA-Status/Secret, postalische Firma, Standort, Geburtstag, private E-Mail-Adresse): `data/card.json`
+- Hochgeladene Bilder: Ordner `uploads/`
+
+Bei Docker werden **benannte Volumes** (`card-data`, `card-uploads`) verwendet – die Daten bleiben bei Container-Neustarts und auch nach `docker compose down` erhalten. Backup/Sicherung: `docker run --rm -v acv_card-data:/data -v $(pwd):/backup alpine tar czf /backup/card-data-backup.tar.gz -C /data .` (und analog für `acv_card-uploads`). Ohne Docker liegen die Dateien direkt im Projektordner (`./data`, `./uploads`).
+
+**Relevante Routen:** `/` und `/index.html` = Visitenkarte (mit Gate: zuerst Gate-Seite, nach Cookie die Karte). `/share` = QR-Code-Seite. `/admin.html` = Admin. `/api/card` = Karten-JSON. `/api/vcard` = vCard-Download (mit Gate: nur mit gültigem Cookie). `/api/altcha-challenge` = Challenge für das Widget. `/api/altcha-gate` = POST zur Freischaltung nach erfolgreicher ALTCHA-Verifikation.
+
+## Node.js und Abhängigkeiten
+
+Das Projekt ist auf **Node.js 24** ausgelegt (`engines.node` in `package.json`, `Dockerfile` mit `node:24-alpine`). Die Kompatibilität der Abhängigkeiten wurde anhand der offiziellen npm-Registry und der `engines`-Angaben der Pakete geprüft (ohne lokale Node-Installation):
+
+| Paket            | Projekt-Version | Node-Engines (laut Registry) | Node 24 |
+|------------------|-----------------|------------------------------|--------|
+| **express**      | ^5.2.1          | >= 18                        | ✅     |
+| **compression**  | ^1.8.1          | keine Angabe (nur Node-zlib) | ✅     |
+| **cookie-parser** | ^1.4.7        | keine Angabe                 | ✅     |
+| **cookie-session** | ^2.1.1       | keine Angabe                 | ✅     |
+| **multer**       | ^2.1.1          | keine Angabe (kein Native-Code) | ✅  |
+| **qrcode**       | ^1.5.4          | keine Angabe (reines JS)     | ✅     |
+| **sharp**        | ^0.34.5         | ^18.17.0 \|\| ^20.3.0 \|\| **>=21.0.0** | ✅ |
+
+**sharp** ist das einzige Paket mit nativen Bindings (Node-API). In 0.34.x ist explizit **Node >= 21.0.0** angegeben – Node 24 ist damit abgedeckt. Die übrigen Pakete nutzen nur Standard-APIs oder reines JavaScript und sind mit Node 24 kompatibel.
+
+## Changelog
+
+### 2026-02
+
+- **Node.js 24**: Projekt auf Node.js 24 umgestellt (`Dockerfile` mit `node:24-alpine`, `.nvmrc`, `engines.node`).
+- **Dependency-Update auf latest**: `compression`, `cookie-parser`, `cookie-session`, `express` (v5), `multer` (v2), `qrcode`, `sharp`, `altcha-lib` auf aktuelle Versionen aktualisiert.
+- **ALTCHA als Eingangs-Gate**: Beim ersten Aufruf von `/` (auch via `curl`) wird zuerst die Gate-Seite angezeigt; nach erfolgreicher Verifizierung wird per Cookie freigeschaltet.
+- **ALTCHA stabilisiert (v1-Flow)**: Challenge und Verifikation laufen im kompatiblen v1-Format; Browser-Fehler durch Format-Mismatch behoben.
+- **vCard-Verbesserungen**: Foto wird für die vCard auf max. `400x400` skaliert und komprimiert; Geburtstag (`TT.MM` oder `TT.MM.JJJJ`) wird als `BDAY` ausgegeben; private E-Mail-Adresse wird als `EMAIL;TYPE=HOME` ergänzt.
+- **Neue Admin-Felder**: `Firma postalisch`, `Standort`, `Geburtstag`, `Private E-Mail-Adresse`.
+- **Adressdarstellung**: Karte zeigt postalische Firmenanschrift ohne Land; Standort wird unter der Adresse angezeigt; vCard verwendet die postalische Firmenadresse.
+- **Mobile UX**: Download-Button größer und prägnanter; zusätzlicher Safe-Area-Abstand gegen Android-Navigationsleiste; mobiler pulsierender Accent für den Button.
+- **Logging bereinigt**: Ausführliche ALTCHA-Debug-Logs sind jetzt optional und nur mit `ALTCHA_DEBUG=1` aktiv.
+
+### 2026-05
+
+- **Dokumentation**: Anleitung zum Bauen, Versionieren und Pushen des Docker-Images zu Docker Hub oder GitHub Container Registry (`README.md`).

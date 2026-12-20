@@ -7,95 +7,38 @@
   const logoutBtn = document.getElementById('logoutBtn');
   const cardForm = document.getElementById('cardForm');
   const socialFields = document.getElementById('socialFields');
+  const saveStatus = document.getElementById('saveStatus');
 
   const socialServices = ['linkedin', 'mastodon', 'signal', 'x', 'github', 'instagram', 'facebook', 'telegram', 'whatsapp', 'xing', 'website'];
 
   var COLOR_PRESETS = {
-    dark: {
-      primary: '#0f0f12',
-      secondary: '#18181b',
-      accent: '#c9a227',
-      text: '#fafaf9',
-      textMuted: '#a8a29e'
-    },
-    light: {
-      primary: '#fafaf9',
-      secondary: '#f5f5f4',
-      accent: '#1e3a5f',
-      text: '#1c1917',
-      textMuted: '#57534e'
-    },
-    blue: {
-      primary: '#0f172a',
-      secondary: '#1e293b',
-      accent: '#3b82f6',
-      text: '#f1f5f9',
-      textMuted: '#94a3b8'
-    },
-    forest: {
-      primary: '#0d2818',
-      secondary: '#14532d',
-      accent: '#2d6a4f',
-      text: '#f0fdf4',
-      textMuted: '#a7f3d0'
-    },
-    warm: {
-      primary: '#1c1917',
-      secondary: '#292524',
-      accent: '#b45309',
-      text: '#fafaf9',
-      textMuted: '#d6d3d1'
-    },
-    slate: {
-      primary: '#0f172a',
-      secondary: '#1e293b',
-      accent: '#4f46e5',
-      text: '#f8fafc',
-      textMuted: '#cbd5e1'
-    },
-    midnight: {
-      primary: '#0c1222',
-      secondary: '#1a2744',
-      accent: '#7c9cc4',
-      text: '#e8eef6',
-      textMuted: '#b4c5dc'
-    },
-    burgundy: {
-      primary: '#1a0f12',
-      secondary: '#2d1519',
-      accent: '#c45c6e',
-      text: '#faf0f2',
-      textMuted: '#e0c8cd'
-    },
-    navy: {
-      primary: '#0a1628',
-      secondary: '#132f4c',
-      accent: '#5b9bd5',
-      text: '#eef4fb',
-      textMuted: '#a8c5e5'
-    },
-    charcoal: {
-      primary: '#171717',
-      secondary: '#262626',
-      accent: '#a3a3a3',
-      text: '#fafafa',
-      textMuted: '#d4d4d4'
-    },
-    sage: {
-      primary: '#1a2118',
-      secondary: '#2d3a28',
-      accent: '#6b8f71',
-      text: '#f2f5f0',
-      textMuted: '#b8c9b5'
-    },
-    cream: {
-      primary: '#f5f0e8',
-      secondary: '#ebe5db',
-      accent: '#6b5344',
-      text: '#2c2420',
-      textMuted: '#5c5248'
-    }
+    dark: { primary: '#0f0f12', secondary: '#18181b', accent: '#c9a227', text: '#fafaf9', textMuted: '#a8a29e' },
+    light: { primary: '#fafaf9', secondary: '#f5f5f4', accent: '#1e3a5f', text: '#1c1917', textMuted: '#57534e' },
+    blue: { primary: '#0f172a', secondary: '#1e293b', accent: '#3b82f6', text: '#f1f5f9', textMuted: '#94a3b8' },
+    forest: { primary: '#0d2818', secondary: '#14532d', accent: '#2d6a4f', text: '#f0fdf4', textMuted: '#a7f3d0' },
+    warm: { primary: '#1c1917', secondary: '#292524', accent: '#b45309', text: '#fafaf9', textMuted: '#d6d3d1' },
+    slate: { primary: '#0f172a', secondary: '#1e293b', accent: '#4f46e5', text: '#f8fafc', textMuted: '#cbd5e1' },
+    midnight: { primary: '#0c1222', secondary: '#1a2744', accent: '#7c9cc4', text: '#e8eef6', textMuted: '#b4c5dc' },
+    burgundy: { primary: '#1a0f12', secondary: '#2d1519', accent: '#c45c6e', text: '#faf0f2', textMuted: '#e0c8cd' },
+    navy: { primary: '#0a1628', secondary: '#132f4c', accent: '#5b9bd5', text: '#eef4fb', textMuted: '#a8c5e5' },
+    charcoal: { primary: '#171717', secondary: '#262626', accent: '#a3a3a3', text: '#fafafa', textMuted: '#d4d4d4' },
+    sage: { primary: '#1a2118', secondary: '#2d3a28', accent: '#6b8f71', text: '#f2f5f0', textMuted: '#b8c9b5' },
+    cream: { primary: '#f5f0e8', secondary: '#ebe5db', accent: '#6b5344', text: '#2c2420', textMuted: '#5c5248' }
   };
+
+  var statusTimer;
+  function setStatus(message, type) {
+    if (!saveStatus) return;
+    clearTimeout(statusTimer);
+    saveStatus.textContent = message || '';
+    saveStatus.className = 'save-status' + (type ? ' save-status--' + type : '');
+    if (type === 'ok') {
+      statusTimer = setTimeout(function () {
+        saveStatus.textContent = '';
+        saveStatus.className = 'save-status';
+      }, 2500);
+    }
+  }
 
   function showLogin() {
     loginScreen.style.display = 'flex';
@@ -121,16 +64,25 @@
     })
       .then(function (r) {
         if (r.ok) {
+          loginPassword.value = '';
           showAdmin();
           loadCard();
         } else {
-          loginError.style.display = 'block';
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            loginError.textContent = data.error || 'Falsches Passwort.';
+            loginError.style.display = 'block';
+          });
         }
+      })
+      .catch(function () {
+        loginError.textContent = 'Netzwerkfehler bei der Anmeldung.';
+        loginError.style.display = 'block';
       });
   });
 
   logoutBtn.addEventListener('click', function () {
     api('/api/admin/logout', { method: 'POST' }).then(function () {
+      setStatus('', '');
       showLogin();
     });
   });
@@ -172,9 +124,10 @@
     document.getElementById('text').value = cs.text || '#eaeaea';
     document.getElementById('textMuted').value = cs.textMuted || '#a0a0a0';
 
-    updateThumb('thumbHeader', 'currentHeader', card.headerImage);
-    updateThumb('thumbProfile', 'currentProfile', card.profileImage);
-    updateThumb('thumbCompanyLogo', 'currentCompanyLogo', card.companyLogo);
+    const versions = card.imageVersions || {};
+    updateThumb('thumbHeader', 'currentHeader', card.headerImage, versions.headerImage);
+    updateThumb('thumbProfile', 'currentProfile', card.profileImage, versions.profileImage);
+    updateThumb('thumbCompanyLogo', 'currentCompanyLogo', card.companyLogo, versions.companyLogo);
     var posEl = document.getElementById('profileImagePosition');
     var shapeEl = document.getElementById('profileImageShape');
     if (posEl) posEl.value = card.profileImagePosition || 'center';
@@ -193,14 +146,31 @@
     if (profileUrlEl) profileUrlEl.value = (card.publicUrl && card.publicUrl.trim()) ? card.publicUrl.trim() : window.location.origin;
     updateQRCode();
 
-    socialFields.innerHTML = '';
+    socialFields.textContent = '';
     const socials = card.socials || [];
     var iconSvg = function (s) { return (window.SocialIcons && window.SocialIcons[s]) ? window.SocialIcons[s] : ''; };
     socialServices.forEach(function (service) {
       const entry = socials.find(function (s) { return s.service === service; }) || { service: service, url: '' };
       const label = document.createElement('label');
       label.className = 'social-field-row';
-      label.innerHTML = '<span class="social-field-icon">' + iconSvg(service) + '</span><span class="social-field-name">' + service + '</span><input type="url" data-service="' + service + '" value="' + (entry.url || '') + '" placeholder="https://…">';
+
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'social-field-icon';
+      iconSpan.innerHTML = iconSvg(service);
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'social-field-name';
+      nameSpan.textContent = service;
+
+      const input = document.createElement('input');
+      input.type = 'url';
+      input.setAttribute('data-service', service);
+      input.value = entry.url || '';
+      input.placeholder = 'https://…';
+
+      label.appendChild(iconSpan);
+      label.appendChild(nameSpan);
+      label.appendChild(input);
       socialFields.appendChild(label);
     });
   }
@@ -244,13 +214,27 @@
   }
 
   function saveCardNow() {
-    api('/api/admin/card', {
+    setStatus('Speichern …', 'pending');
+    return api('/api/admin/card', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(buildPayload())
-    }).then(function (r) {
-      if (r.ok) uploadImages();
-    });
+    })
+      .then(function (r) {
+        if (r.status === 401) {
+          showLogin();
+          return;
+        }
+        if (!r.ok) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            setStatus(data.error || 'Speichern fehlgeschlagen.', 'error');
+          });
+        }
+        setStatus('Gespeichert', 'ok');
+      })
+      .catch(function () {
+        setStatus('Netzwerkfehler beim Speichern.', 'error');
+      });
   }
 
   var saveDebounceTimer;
@@ -261,13 +245,21 @@
 
   cardForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    saveCardNow();
+    clearTimeout(saveDebounceTimer);
+    saveCardNow().then(uploadImages);
   });
 
-  cardForm.addEventListener('input', scheduleSave);
+  cardForm.addEventListener('input', function (e) {
+    if (e.target.id === 'profileUrl') return;
+    if (e.target.type === 'file') return;
+    scheduleSave();
+  });
+
   cardForm.addEventListener('change', function (e) {
     if (e.target.id === 'headerImage' || e.target.id === 'profileImage' || e.target.id === 'companyLogo') {
       uploadImages();
+    } else if (e.target.id === 'profileUrl') {
+      updateQRCode();
     } else if (e.target.id === 'altchaProtected') {
       var wrap = document.getElementById('altchaKeysWrap');
       if (wrap) wrap.style.display = e.target.checked ? 'grid' : 'none';
@@ -292,35 +284,56 @@
   });
 
   function uploadImages() {
-    const headerFile = document.getElementById('headerImage').files[0];
-    const profileFile = document.getElementById('profileImage').files[0];
-    const companyLogoFile = document.getElementById('companyLogo').files[0];
+    const headerInput = document.getElementById('headerImage');
+    const profileInput = document.getElementById('profileImage');
+    const logoInput = document.getElementById('companyLogo');
+    const headerFile = headerInput.files[0];
+    const profileFile = profileInput.files[0];
+    const companyLogoFile = logoInput.files[0];
     if (!headerFile && !profileFile && !companyLogoFile) return Promise.resolve();
+
     const fd = new FormData();
     if (headerFile) fd.append('headerImage', headerFile);
     if (profileFile) fd.append('profileImage', profileFile);
     if (companyLogoFile) fd.append('companyLogo', companyLogoFile);
-    return api('/api/admin/upload', { method: 'POST', body: fd }).then(function (r) {
-      if (r.ok) {
-        document.getElementById('headerImage').value = '';
-        document.getElementById('profileImage').value = '';
-        document.getElementById('companyLogo').value = '';
+    setStatus('Bild wird hochgeladen …', 'pending');
+
+    return api('/api/admin/upload', { method: 'POST', body: fd })
+      .then(function (r) {
+        if (r.status === 401) {
+          showLogin();
+          return;
+        }
+        if (!r.ok) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            setStatus(data.error || 'Upload fehlgeschlagen.', 'error');
+          });
+        }
+        headerInput.value = '';
+        profileInput.value = '';
+        logoInput.value = '';
         return r.json().then(function (data) {
-          updateThumb('thumbHeader', 'currentHeader', data.headerImage);
-          updateThumb('thumbProfile', 'currentProfile', data.profileImage);
-          updateThumb('thumbCompanyLogo', 'currentCompanyLogo', data.companyLogo);
+          const versions = data.imageVersions || {};
+          updateThumb('thumbHeader', 'currentHeader', data.headerImage, versions.headerImage);
+          updateThumb('thumbProfile', 'currentProfile', data.profileImage, versions.profileImage);
+          updateThumb('thumbCompanyLogo', 'currentCompanyLogo', data.companyLogo, versions.companyLogo);
+          updateQRCode();
+          setStatus('Bild gespeichert', 'ok');
         });
-      }
-    });
+      })
+      .catch(function () {
+        setStatus('Netzwerkfehler beim Upload.', 'error');
+      });
   }
 
-  function updateThumb(thumbId, currentId, filename) {
+  function updateThumb(thumbId, currentId, filename, version) {
     var thumb = document.getElementById(thumbId);
     var current = document.getElementById(currentId);
     if (current) current.textContent = filename || '—';
     if (!thumb) return;
     if (filename) {
-      thumb.src = '/uploads/' + encodeURIComponent(filename);
+      var q = version ? '?v=' + encodeURIComponent(version) : '';
+      thumb.src = '/uploads/' + encodeURIComponent(filename) + q;
       thumb.style.display = 'block';
       thumb.style.visibility = 'visible';
       thumb.alt = filename;
@@ -335,7 +348,7 @@
   function updateQRCode() {
     var url = (document.getElementById('profileUrl') || {}).value;
     if (!url) return;
-    var apiUrl = '/api/admin/qrcode?url=' + encodeURIComponent(url);
+    var apiUrl = '/api/admin/qrcode?url=' + encodeURIComponent(url) + '&t=' + Date.now();
     var img = document.getElementById('qrcodeImage');
     var dl = document.getElementById('qrcodeDownload');
     if (img) img.src = apiUrl;

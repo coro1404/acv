@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin – Visitenkarte</title>
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
@@ -25,6 +23,7 @@
   <div id="adminScreen" style="display:none">
     <header class="admin-header">
       <a href="/">← Zur Visitenkarte</a>
+      <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
       <button type="button" id="logoutBtn">Abmelden</button>
     </header>
     <main class="admin-main">
@@ -161,7 +160,7 @@
             <input type="url" id="profileUrl" placeholder="https://…">
           </label>
           <div class="qrcode-wrap">
-            <img id="qrcodeImage" src="" alt="QR-Code" class="qrcode-img">
+            <img id="qrcodeImage" alt="QR-Code" class="qrcode-img">
             <a id="qrcodeDownload" href="#" download="visitenkarte-qr.png" class="qrcode-dl">QR-Code herunterladen</a>
           </div>
         </section>

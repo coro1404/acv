@@ -2,15 +2,33 @@ services:
   web:
     build: .
     ports:
-      - "7766:7766"
+      - "${BIND_ADDRESS:-127.0.0.1}:7766:7766"
     environment:
       - NODE_ENV=production
       - PORT=7766
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
-      - PUBLIC_URL=${PUBLIC_URL}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env}
+      - SESSION_SECRET=${SESSION_SECRET:-}
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      - COOKIE_SECURE=${COOKIE_SECURE:-}
+      - TRUST_PROXY=${TRUST_PROXY:-1}
+      - ALTCHA_DEBUG=${ALTCHA_DEBUG:-0}
     volumes:
       - card-data:/app/data
       - card-uploads:/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
 
 volumes:

@@ -1,5 +1,4 @@
 (function () {
-  const hero = document.getElementById('hero');
   const headerImg = document.getElementById('headerImg');
   const heroLogoWrap = document.getElementById('heroLogoWrap');
   const companyLogoImg = document.getElementById('companyLogoImg');
@@ -12,9 +11,21 @@
   const detailsEl = document.getElementById('details');
   const socialsEl = document.getElementById('socials');
   const vcardBtn = document.getElementById('vcardBtn');
-  const teilenBtn = document.getElementById('teilenBtn');
 
-  let cardData = null;
+  function isSafeHttpUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    try {
+      const parsed = new URL(url.trim(), window.location.origin);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function uploadUrl(filename, versions, field) {
+    const v = versions && versions[field] ? '?v=' + encodeURIComponent(versions[field]) : '';
+    return '/uploads/' + encodeURIComponent(filename) + v;
+  }
 
   function applyColors(cs) {
     if (!cs) return;
@@ -30,7 +41,10 @@
     if (!content) return;
     const div = document.createElement('div');
     div.className = 'card-detail' + (detailClass ? ' ' + detailClass : '');
-    div.innerHTML = iconSvg + '<span>' + label + '</span>';
+    div.innerHTML = iconSvg;
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = label;
+    div.appendChild(labelSpan);
     const wrap = document.createElement('span');
     wrap.style.marginLeft = 'auto';
     wrap.textContent = content;
@@ -39,16 +53,19 @@
   }
 
   function addDetailLink(iconSvg, label, url, linkText) {
-    if (!url) return;
+    if (!url || !isSafeHttpUrl(url)) return;
     const div = document.createElement('div');
     div.className = 'card-detail';
-    div.innerHTML = iconSvg + '<span>' + label + '</span>';
+    div.innerHTML = iconSvg;
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = label;
+    div.appendChild(labelSpan);
     const wrap = document.createElement('span');
     wrap.style.marginLeft = 'auto';
     const a = document.createElement('a');
-    a.href = url;
+    a.href = url.trim();
     a.target = '_blank';
-    a.rel = 'noopener';
+    a.rel = 'noopener noreferrer';
     a.textContent = linkText || url.replace(/^https?:\/\//, '');
     wrap.appendChild(a);
     div.appendChild(wrap);
@@ -59,7 +76,10 @@
     if (!value) return;
     const div = document.createElement('div');
     div.className = 'card-detail';
-    div.innerHTML = iconSvg + '<span>' + label + '</span>';
+    div.innerHTML = iconSvg;
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = label;
+    div.appendChild(labelSpan);
     const wrap = document.createElement('span');
     wrap.style.marginLeft = 'auto';
     const btn = document.createElement('button');
@@ -69,19 +89,16 @@
     btn.setAttribute('aria-label', label + ' anzeigen');
     btn.addEventListener('click', function () {
       wrap.textContent = '';
-      const link = label.toLowerCase().includes('e-mail') || label.toLowerCase().includes('email')
-        ? document.createElement('a')
-        : null;
-      if (link) {
-        link.href = 'mailto:' + value;
-        link.textContent = value;
-        wrap.appendChild(link);
+      const isEmail = label.toLowerCase().includes('e-mail') || label.toLowerCase().includes('email');
+      const a = document.createElement('a');
+      if (isEmail) {
+        a.href = 'mailto:' + value;
+        a.textContent = value;
       } else {
-        const a = document.createElement('a');
         a.href = 'tel:' + value.replace(/\s/g, '');
         a.textContent = value;
-        wrap.appendChild(a);
       }
+      wrap.appendChild(a);
       btn.remove();
     });
     wrap.appendChild(btn);
@@ -95,18 +112,19 @@
   const iconPin = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
   function render(card) {
-    cardData = card;
     applyColors(card.colorScheme);
+    const fullName = [card.firstName, card.lastName].filter(Boolean).join(' ') || '—';
 
     if (card.headerImage) {
-      headerImg.src = '/uploads/' + card.headerImage;
+      headerImg.src = uploadUrl(card.headerImage, card.imageVersions, 'headerImage');
       headerImg.style.display = 'block';
       headerImg.alt = 'Header';
     } else {
+      headerImg.removeAttribute('src');
       headerImg.style.display = 'none';
     }
     if (card.companyLogo && heroLogoWrap && companyLogoImg) {
-      companyLogoImg.src = '/uploads/' + card.companyLogo;
+      companyLogoImg.src = uploadUrl(card.companyLogo, card.imageVersions, 'companyLogo');
       companyLogoImg.alt = card.company || 'Logo';
       heroLogoWrap.style.display = 'flex';
     } else if (heroLogoWrap && companyLogoImg) {
@@ -114,13 +132,17 @@
       heroLogoWrap.style.display = 'none';
     }
     if (card.profileImage) {
-      profileImg.src = '/uploads/' + card.profileImage;
-      profileImg.alt = card.firstName + ' ' + card.lastName;
+      profileImg.src = uploadUrl(card.profileImage, card.imageVersions, 'profileImage');
+      profileImg.alt = fullName !== '—' ? fullName : 'Profilbild';
+      profileImg.style.display = 'block';
     } else {
+      profileImg.removeAttribute('src');
       profileImg.alt = 'Profilbild';
+      profileImg.style.display = 'none';
     }
-    var pos = card.profileImagePosition || 'center';
-    var shape = card.profileImageShape || 'round';
+
+    const pos = card.profileImagePosition || 'center';
+    const shape = card.profileImageShape || 'round';
     if (profileWrap) {
       profileWrap.classList.remove('card-profile-wrap--left', 'card-profile-wrap--center', 'card-profile-wrap--right');
       profileWrap.classList.add('card-profile-wrap--' + pos);
@@ -130,7 +152,6 @@
       profileImg.classList.add('card-avatar--' + shape);
     }
 
-    var fullName = [card.firstName, card.lastName].filter(Boolean).join(' ') || '—';
     nameEl.textContent = fullName;
     if (jobTitleEl) {
       jobTitleEl.textContent = card.jobTitle || '';
@@ -140,28 +161,28 @@
     claimEl.textContent = card.claim || '';
     document.title = fullName !== '—' ? fullName : 'Digitale Visitenkarte';
 
-    detailsEl.innerHTML = '';
+    detailsEl.textContent = '';
     addProtectedDetail(iconMail, 'E-Mail', card.email, 'E-Mail anzeigen');
     addProtectedDetail(iconPhone, 'Telefon', card.phone, 'Telefon anzeigen');
     if (card.website) addDetailLink(iconGlobe, 'Web', card.website, card.website.replace(/^https?:\/\//, ''));
-    var adrParts = [card.street, [card.zip, card.city].filter(Boolean).join(' ')].filter(Boolean);
-    var postalLine = (card.companyPostal && card.companyPostal.trim())
+    const adrParts = [card.street, [card.zip, card.city].filter(Boolean).join(' ')].filter(Boolean);
+    const postalLine = (card.companyPostal && card.companyPostal.trim())
       ? card.companyPostal.trim() + (adrParts.length ? ', ' + adrParts.join(', ') : '')
       : adrParts.join(', ');
     if (postalLine) addDetail(iconPin, (card.companyPostal && card.companyPostal.trim()) ? 'Firmenanschrift' : 'Adresse', postalLine, 'card-detail--address');
     if (card.location && card.location.trim()) addDetail(iconPin, 'Standort', card.location.trim(), 'card-detail--location');
 
-    socialsEl.innerHTML = '';
-    (card.socials || []).filter(function (s) { return s.url && s.url.trim(); }).forEach(function (s) {
+    socialsEl.textContent = '';
+    (card.socials || []).filter(function (s) { return s && s.url && isSafeHttpUrl(s.url); }).forEach(function (s) {
       const a = document.createElement('a');
-      a.href = s.url;
+      a.href = s.url.trim();
       a.target = '_blank';
       a.rel = 'noopener noreferrer nofollow';
       a.setAttribute('aria-label', s.service);
       if (window.SocialIcons && window.SocialIcons[s.service]) {
         a.innerHTML = window.SocialIcons[s.service];
       } else {
-        a.innerHTML = window.SocialIcons.website || '';
+        a.innerHTML = (window.SocialIcons && window.SocialIcons.website) || '';
       }
       socialsEl.appendChild(a);
     });
@@ -180,8 +201,9 @@
 
   if (profileImg && fullscreenOverlay && fullscreenImg) {
     profileImg.addEventListener('click', function () {
-      if (!profileImg.src || profileImg.src === window.location.href) return;
-      fullscreenImg.src = profileImg.src;
+      const src = profileImg.getAttribute('src');
+      if (!src) return;
+      fullscreenImg.src = src;
       fullscreenImg.alt = profileImg.alt || 'Profilbild';
       fullscreenOverlay.classList.add('is-open');
     });
@@ -194,7 +216,7 @@
   if (window.__CARD__) {
     render(window.__CARD__);
   } else {
-    fetch('/api/card')
+    fetch('/api/card', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
       .then(render)
       .catch(function () {

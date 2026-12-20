@@ -107,6 +107,24 @@ body {
   color: var(--text);
 }
 
+.save-status {
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+
+.save-status--ok {
+  color: #4ade80;
+}
+
+.save-status--error {
+  color: #f87171;
+}
+
+.save-status--pending {
+  color: var(--accent);
+}
+
 .admin-main {
   max-width: 640px;
   margin: 0 auto;
@@ -355,8 +373,8 @@ body {
   align-items: center;
 }
 
-.social-fields label span {
-  min-width: 100px;
+.social-fields label .social-field-name {
+  min-width: 90px;
   font-size: 0.9rem;
 }
 

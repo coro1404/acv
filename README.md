@@ -31,6 +31,18 @@ Node.js-Webseite für eine digitale Business-Card mit Admin-Bereich, vCard-Expor
 
 4. Admin: **http://localhost:7766/admin.html** – Anmeldung mit dem Passwort aus `.env`
 
+### Deployment auf einen Remote-Host (`deploy.sh`)
+
+```bash
+./deploy.sh <user@host> <abs. path>
+# Beispiel:
+./deploy.sh corona@vps.example.com /opt/acv
+```
+
+- Überträgt nur die zum Bauen und Starten benötigten Dateien (keine `.git`-Bestandteile, kein `node_modules/`, keine lokalen `data/`- oder `uploads/`-Daten).
+- Bestehende `docker-compose.yml`, `.env`, `data/` und `uploads/` auf dem Zielhost werden **nicht** überschrieben oder verändert (`rsync --delete` mit expliziten `protect`-Filtern).
+- Beim Erst-Deployment werden `docker-compose.yml` und `.env` (aus `.env.example`, Modus `600`) nur angelegt, falls sie noch fehlen. Nach dem Setzen von `ADMIN_PASSWORD` in `.env` baut und startet ein erneuter Aufruf den Container (`docker compose build --pull && docker compose up -d --force-recreate --remove-orphans`).
+
 ### Image bauen, versionieren und in eine Registry pushen
 
 Das Image wird aus dem Projektroot mit dem vorhandenen `Dockerfile` gebaut. Daten und Uploads gehören **nicht** ins Image — sie werden wie in `docker-compose.yml` über Volumes angebunden.
@@ -149,11 +161,15 @@ PORT=7766 node server.js
 
 | Variable          | Beschreibung                                                                 |
 |-------------------|-------------------------------------------------------------------------------|
-| `ADMIN_PASSWORD`  | Passwort für den Admin-Bereich                                                |
+| `ADMIN_PASSWORD`  | **Pflicht in Produktion / Docker Compose.** Passwort für den Admin-Bereich (ohne Fallback auf `admin`). |
 | `PORT`            | Server-Port (Standard: 7766)                                                  |
-| `PUBLIC_URL`      | Öffentliche URL der Karte (z. B. `https://card.example.com`) bei Reverse-Proxy; wird für QR-Code und geteilte Links genutzt. Ohne Angabe wird die aufgerufene Origin verwendet. |
-| `SESSION_SECRET`  | Optional. Geheimer Schlüssel für Admin-Session-Cookies. Standard: `ADMIN_PASSWORD` + `-session-secret`. Bei mehreren Instanzen eigenen Wert setzen. |
-| `NODE_ENV`        | Optional. Bei `production` wird das ALTCHA-Gate-Cookie nur über HTTPS gesendet (`secure`). |
+| `BIND_ADDRESS`    | Bind-Adresse für Docker Compose (Standard: `127.0.0.1` für Reverse-Proxy; für direkten LAN-Zugriff `0.0.0.0`). |
+| `PUBLIC_URL`      | Öffentliche URL der Karte (z. B. `https://card.example.com`) bei Reverse-Proxy; wird für QR-Code, Canonical/OG-Tags und Origin-Prüfung genutzt. Ohne Angabe wird die aufgerufene Origin verwendet. |
+| `SESSION_SECRET`  | Optional. Geheimer Schlüssel für Admin-Session-Cookies (z. B. `openssl rand -hex 32`). Ohne Angabe wird beim Start ein zufälliger Schlüssel erzeugt (Sessions enden bei Neustart). |
+| `COOKIE_SECURE`   | Optional (`true`/`false`). Erzwingt das `Secure`-Flag auf Session- und ALTCHA-Gate-Cookies. Leer = automatisch (`true` bei `https://` in `PUBLIC_URL` oder über HTTPS-Request). |
+| `TRUST_PROXY`     | Optional. Anzahl vertrauenswürdiger Reverse-Proxy-Hops (Standard: `1` in Produktion, `0` in Entwicklung). |
+| `ALTCHA_DEBUG`    | Optional (`1`/`0`). Aktiviert zusätzliche ALTCHA-Diagnose-Logs. |
+| `NODE_ENV`        | `production` im Docker-Image (erzwingt `ADMIN_PASSWORD` und aktiviert `TRUST_PROXY=1`). |
 
 **Persistente Speicherung:** Alle Daten liegen dauerhaft auf der Festplatte:
 - Karten-Daten (Texte, Farben, Einstellungen, ALTCHA-Status/Secret, postalische Firma, Standort, Geburtstag, private E-Mail-Adresse): `data/card.json`
@@ -161,23 +177,22 @@ PORT=7766 node server.js
 
 Bei Docker werden **benannte Volumes** (`card-data`, `card-uploads`) verwendet – die Daten bleiben bei Container-Neustarts und auch nach `docker compose down` erhalten. Backup/Sicherung: `docker run --rm -v acv_card-data:/data -v $(pwd):/backup alpine tar czf /backup/card-data-backup.tar.gz -C /data .` (und analog für `acv_card-uploads`). Ohne Docker liegen die Dateien direkt im Projektordner (`./data`, `./uploads`).
 
-**Relevante Routen:** `/` und `/index.html` = Visitenkarte (mit Gate: zuerst Gate-Seite, nach Cookie die Karte). `/share` = QR-Code-Seite. `/admin.html` = Admin. `/api/card` = Karten-JSON. `/api/vcard` = vCard-Download (mit Gate: nur mit gültigem Cookie). `/api/altcha-challenge` = Challenge für das Widget. `/api/altcha-gate` = POST zur Freischaltung nach erfolgreicher ALTCHA-Verifikation.
+**Relevante Routen:** `/` und `/index.html` = Visitenkarte (mit Gate: zuerst Gate-Seite, nach Cookie die Karte). `/share` = QR-Code-Seite (ebenfalls Gate-geschützt). `/admin.html` = Admin. `/api/card` = Karten-JSON (ohne `privateEmail`/`altchaSecret`, Gate-geschützt). `/api/vcard` = vCard-Download (inkl. `privateEmail`, Gate-geschützt). `/api/altcha-challenge` = Challenge mit 5-Min.-Ablaufzeit. `/api/altcha-gate` = POST zur Freischaltung. `/healthz` = Healthcheck.
 
 ## Node.js und Abhängigkeiten
 
-Das Projekt ist auf **Node.js 24** ausgelegt (`engines.node` in `package.json`, `Dockerfile` mit `node:24-alpine`). Die Kompatibilität der Abhängigkeiten wurde anhand der offiziellen npm-Registry und der `engines`-Angaben der Pakete geprüft (ohne lokale Node-Installation):
+Das Projekt ist auf **Node.js 24 LTS** ausgelegt (`engines.node` in `package.json`, `Dockerfile` mit gepinntem `node:24.24.0-alpine`). Alle Dependencies sind über `package-lock.json` fixiert (`npm ci --omit=dev`). Das ALTCHA-Widget (`altcha@2.3.0`) und die Schriftart `DM Sans` werden **lokal selbst gehostet** (`public/vendor/`, `public/fonts/`) – es werden keine externen CDNs geladen.
 
-| Paket            | Projekt-Version | Node-Engines (laut Registry) | Node 24 |
-|------------------|-----------------|------------------------------|--------|
-| **express**      | ^5.2.1          | >= 18                        | ✅     |
-| **compression**  | ^1.8.1          | keine Angabe (nur Node-zlib) | ✅     |
-| **cookie-parser** | ^1.4.7        | keine Angabe                 | ✅     |
-| **cookie-session** | ^2.1.1       | keine Angabe                 | ✅     |
-| **multer**       | ^2.1.1          | keine Angabe (kein Native-Code) | ✅  |
-| **qrcode**       | ^1.5.4          | keine Angabe (reines JS)     | ✅     |
-| **sharp**        | ^0.34.5         | ^18.17.0 \|\| ^20.3.0 \|\| **>=21.0.0** | ✅ |
-
-**sharp** ist das einzige Paket mit nativen Bindings (Node-API). In 0.34.x ist explizit **Node >= 21.0.0** angegeben – Node 24 ist damit abgedeckt. Die übrigen Pakete nutzen nur Standard-APIs oder reines JavaScript und sind mit Node 24 kompatibel.
+| Paket              | Projekt-Version | Node 24 |
+|--------------------|-----------------|---------|
+| **altcha-lib**     | ^2.10.0         | ✅      |
+| **compression**    | ^1.8.2          | ✅      |
+| **cookie-parser**  | ^1.4.7          | ✅      |
+| **cookie-session** | ^2.1.1          | ✅      |
+| **express**        | ^5.3.0          | ✅      |
+| **multer**         | ^2.5.0          | ✅      |
+| **qrcode**         | ^1.5.4          | ✅      |
+| **sharp**          | ^0.35.6         | ✅      |
 
 ## Changelog
 

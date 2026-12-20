@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>QR-Code – Visitenkarte</title>
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
   <style>
     .qr-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -84,61 +82,18 @@
 </head>
 <body class="qr-page">
   <div class="qr-hero" id="qrHero">
-    <img id="qrHeaderImg" src="" alt="" style="display:none">
+    <img id="qrHeaderImg" alt="" style="display:none">
     <div class="qr-hero-logo" id="qrHeroLogoWrap" style="display:none">
-      <img id="qrCompanyLogoImg" src="" alt="">
+      <img id="qrCompanyLogoImg" alt="">
     </div>
   </div>
   <div class="qr-body">
     <div class="qr-wrap">
-      <img id="qrImage" src="" alt="QR-Code zur Visitenkarte" width="400" height="400">
+      <img id="qrImage" alt="QR-Code zur Visitenkarte" width="400" height="400">
     </div>
     <p class="qr-hint" id="qrHint">Mit der Kamera scannen für die Visitenkarte</p>
     <a href="/" class="qr-back" id="qrBack">← Zurück zur Karte</a>
   </div>
-  <script>
-    (function () {
-      var headerImg = document.getElementById('qrHeaderImg');
-      var logoWrap = document.getElementById('qrHeroLogoWrap');
-      var logoImg = document.getElementById('qrCompanyLogoImg');
-      var qrImg = document.getElementById('qrImage');
-      var hint = document.getElementById('qrHint');
-      var backLink = document.getElementById('qrBack');
-
-      fetch('/api/card')
-        .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
-        .then(function (card) {
-          var profileUrl = (card.publicUrl && card.publicUrl.trim()) ? card.publicUrl.trim().replace(/\/$/, '') : (window.location.origin + '/');
-          if (card.colorScheme) {
-            var r = document.documentElement;
-            if (card.colorScheme.primary) r.style.setProperty('--primary', card.colorScheme.primary);
-            if (card.colorScheme.secondary) r.style.setProperty('--secondary', card.colorScheme.secondary);
-            if (card.colorScheme.accent) r.style.setProperty('--accent', card.colorScheme.accent);
-            if (card.colorScheme.text) r.style.setProperty('--text', card.colorScheme.text);
-            if (card.colorScheme.textMuted) r.style.setProperty('--text-muted', card.colorScheme.textMuted);
-          }
-          if (card.headerImage) {
-            headerImg.src = '/uploads/' + card.headerImage;
-            headerImg.alt = 'Header';
-            headerImg.style.display = 'block';
-          }
-          if (card.companyLogo && logoWrap && logoImg) {
-            logoImg.src = '/uploads/' + card.companyLogo;
-            logoImg.alt = card.company || 'Logo';
-            logoWrap.style.display = 'flex';
-          } else if (logoWrap && logoImg) {
-            logoImg.removeAttribute('src');
-            logoWrap.style.display = 'none';
-          }
-          qrImg.src = '/api/qrcode?url=' + encodeURIComponent(profileUrl);
-          var name = [card.firstName, card.lastName].filter(Boolean).join(' ') || 'Visitenkarte';
-          document.title = name + ' – QR-Code';
-        })
-        .catch(function () {
-          hint.textContent = 'Visitenkarte konnte nicht geladen werden.';
-          backLink.href = '/';
-        });
-    })();
-  </script>
+  <script src="/js/share.js"></script>
 </body>
 </html>

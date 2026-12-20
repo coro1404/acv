@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Digitale Visitenkarte</title>
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
@@ -13,6 +14,10 @@
     <img id="headerImg" alt="" style="display:none">
     <div class="card-hero-logo" id="heroLogoWrap" style="display:none">
       <img id="companyLogoImg" alt="">
+    </div>
+    <div class="lang-switch" id="langSwitch" role="group" aria-label="Sprache / Language">
+      <button type="button" class="lang-btn" data-lang="de">DE</button>
+      <button type="button" class="lang-btn" data-lang="en">EN</button>
     </div>
   </div>
   <div class="card-wrap">
@@ -24,7 +29,7 @@
         <h1 class="card-name" id="name"></h1>
         <a href="/share" class="teilen-btn" id="teilenBtn" aria-label="QR-Code teilen" title="QR-Code teilen">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-          Teilen
+          <span id="teilenLabel">Teilen</span>
         </a>
       </div>
       <p class="card-jobtitle" id="jobTitle"></p>
@@ -34,13 +39,22 @@
       <div class="card-socials" id="socials"></div>
       <button type="button" class="vcard-btn" id="vcardBtn" aria-label="Kontakt als vCard speichern">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Kontakt speichern (vCard)
+        <span id="vcardLabel">Kontakt speichern (vCard)</span>
       </button>
     </div>
     <p class="footer-admin"><a href="/admin.html">Admin</a></p>
   </div>
   <div class="profile-fullscreen" id="profileFullscreen" role="button" tabindex="-1" aria-label="Profilbild schließen">
     <img id="profileFullscreenImg" alt="Profilbild">
+  </div>
+  <div class="captcha-modal" id="captchaModal" role="dialog" aria-modal="true" aria-labelledby="captchaModalTitle" style="display:none">
+    <div class="captcha-modal-box">
+      <h2 id="captchaModalTitle">Kurze Bestätigung</h2>
+      <p id="captchaModalHint">Bitte bestätigen Sie, dass Sie kein Roboter sind.</p>
+      <div id="captchaWidgetMount"></div>
+      <p id="captchaModalStatus" class="gate-loading"></p>
+      <button type="button" id="captchaModalClose" class="reveal-btn">Abbrechen</button>
+    </div>
   </div>
   <script src="/js/icons.js"></script>
   <script src="/js/card.js"></script>

@@ -159,17 +159,19 @@ PORT=7766 node server.js
 
 ## Umgebung
 
-| Variable          | Beschreibung                                                                 |
-|-------------------|-------------------------------------------------------------------------------|
-| `ADMIN_PASSWORD`  | **Pflicht in Produktion / Docker Compose.** Passwort für den Admin-Bereich (ohne Fallback auf `admin`). |
-| `PORT`            | Server-Port (Standard: 7766)                                                  |
-| `BIND_ADDRESS`    | Bind-Adresse für Docker Compose (Standard: `127.0.0.1` für Reverse-Proxy; für direkten LAN-Zugriff `0.0.0.0`). |
-| `PUBLIC_URL`      | Öffentliche URL der Karte (z. B. `https://card.example.com`) bei Reverse-Proxy; wird für QR-Code, Canonical/OG-Tags und Origin-Prüfung genutzt. Ohne Angabe wird die aufgerufene Origin verwendet. |
-| `SESSION_SECRET`  | Optional. Geheimer Schlüssel für Admin-Session-Cookies (z. B. `openssl rand -hex 32`). Ohne Angabe wird beim Start ein zufälliger Schlüssel erzeugt (Sessions enden bei Neustart). |
-| `COOKIE_SECURE`   | Optional (`true`/`false`). Erzwingt das `Secure`-Flag auf Session- und ALTCHA-Gate-Cookies. Leer = automatisch (`true` bei `https://` in `PUBLIC_URL` oder über HTTPS-Request). |
-| `TRUST_PROXY`     | Optional. Anzahl vertrauenswürdiger Reverse-Proxy-Hops (Standard: `1` in Produktion, `0` in Entwicklung). |
-| `ALTCHA_DEBUG`    | Optional (`1`/`0`). Aktiviert zusätzliche ALTCHA-Diagnose-Logs. |
-| `NODE_ENV`        | `production` im Docker-Image (erzwingt `ADMIN_PASSWORD` und aktiviert `TRUST_PROXY=1`). |
+| Variable              | Beschreibung                                                                 |
+|-----------------------|-------------------------------------------------------------------------------|
+| `ADMIN_PASSWORD`      | Pflicht in Produktion / Docker Compose (alternativ `ADMIN_PASSWORD_HASH`). |
+| `ADMIN_PASSWORD_HASH` | Optional (empfohlen): `scrypt$<saltHex>$<hashHex>` statt Klartext-Passwort. |
+| `ADMIN_TOTP_SECRET`   | Optional: Base32-Secret für RFC 6238 TOTP 2FA beim Admin-Login. |
+| `PORT`                | Server-Port (Standard: 7766)                                                  |
+| `BIND_ADDRESS`        | Bind-Adresse für Docker Compose (Standard: `127.0.0.1` für Reverse-Proxy; für direkten LAN-Zugriff `0.0.0.0`). |
+| `PUBLIC_URL`          | Öffentliche URL der Karte (z. B. `https://card.example.com`) bei Reverse-Proxy; wird für QR-Code, Canonical/OG-Tags und Origin-Prüfung genutzt. |
+| `SESSION_SECRET`      | Optional. Geheimer Schlüssel für Admin-Session-Cookies (z. B. `openssl rand -hex 32`). |
+| `COOKIE_SECURE`       | Optional (`true`/`false`). Erzwingt das `Secure`-Flag auf Cookies. Leer = automatisch. |
+| `TRUST_PROXY`         | Optional. Anzahl vertrauenswürdiger Reverse-Proxy-Hops (Standard: `1` in Produktion, `0` in Entwicklung). |
+| `ALTCHA_DEBUG`        | Optional (`1`/`0`). Aktiviert zusätzliche ALTCHA-Diagnose-Logs. |
+| `NODE_ENV`            | `production` im Docker-Image. |
 
 **Persistente Speicherung:** Alle Daten liegen dauerhaft auf der Festplatte:
 - Karten-Daten (Texte, Farben, Einstellungen, ALTCHA-Status/Secret, postalische Firma, Standort, Geburtstag, private E-Mail-Adresse): `data/card.json`
@@ -177,11 +179,13 @@ PORT=7766 node server.js
 
 Bei Docker werden **benannte Volumes** (`card-data`, `card-uploads`) verwendet – die Daten bleiben bei Container-Neustarts und auch nach `docker compose down` erhalten. Backup/Sicherung: `docker run --rm -v acv_card-data:/data -v $(pwd):/backup alpine tar czf /backup/card-data-backup.tar.gz -C /data .` (und analog für `acv_card-uploads`). Ohne Docker liegen die Dateien direkt im Projektordner (`./data`, `./uploads`).
 
-**Relevante Routen:** `/` und `/index.html` = Visitenkarte (mit Gate: zuerst Gate-Seite, nach Cookie die Karte). `/share` = QR-Code-Seite (ebenfalls Gate-geschützt). `/admin.html` = Admin. `/api/card` = Karten-JSON (ohne `privateEmail`/`altchaSecret`, Gate-geschützt). `/api/vcard` = vCard-Download (inkl. `privateEmail`, Gate-geschützt). `/api/altcha-challenge` = Challenge mit 5-Min.-Ablaufzeit. `/api/altcha-gate` = POST zur Freischaltung. `/healthz` = Healthcheck.
+**Relevante Routen:** `/` und `/index.html` = Visitenkarte (ohne Klartext-E-Mail/Telefon). `/share` = Offline-fähige QR-Code-Seite (PWA). `/c/:token` = Zeitlich begrenzte NFC-/Event-Links mit optionalem CAPTCHA-Bypass. `/admin.html` = Admin (inkl. Live-Vorschau, Statistik, PGP & Share-Link-Manager). `/api/card` = öffentliches Karten-JSON (nur Flags `hasEmail`/`hasPhone`). `POST /api/contact/reveal` = gezielter Abruf von E-Mail/Telefon/Fax (ALTCHA-v2-geschützt). `/api/vcard` = vCard 3.0/4.0 Download (ALTCHA-v2-geschützt). `/api/pgp` = PGP Public Key (`.asc`). `/api/og-image.png` = dynamisches Open-Graph-Bild (1200×630). `/manifest.webmanifest` = PWA-Manifest. `/api/altcha-challenge` = ALTCHA-v2-Challenge (`PBKDF2/SHA-256`). `/healthz` = Healthcheck.
 
 ## Node.js und Abhängigkeiten
 
-Das Projekt ist auf **Node.js 24 LTS** ausgelegt (`engines.node` in `package.json`, `Dockerfile` mit gepinntem `node:24.24.0-alpine`). Alle Dependencies sind über `package-lock.json` fixiert (`npm ci --omit=dev`). Das ALTCHA-Widget (`altcha@2.3.0`) und die Schriftart `DM Sans` werden **lokal selbst gehostet** (`public/vendor/`, `public/fonts/`) – es werden keine externen CDNs geladen.
+Das Projekt ist auf **Node.js 24 LTS** ausgelegt (`engines.node` in `package.json`, `Dockerfile` mit gepinntem `node:24.24.0-alpine`). Alle Dependencies sind über `package-lock.json` fixiert (`npm ci --omit=dev`). Das ALTCHA-v3-Widget (`altcha@3.9.1`) und die Schriftart `DM Sans` werden **lokal selbst gehostet** (`public/vendor/`, `public/fonts/`) – es werden keine externen CDNs geladen.
+
+Tests ausführen: `npm test` (nutzt `node --test`).
 
 | Paket              | Projekt-Version | Node 24 |
 |--------------------|-----------------|---------|

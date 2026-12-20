@@ -2,8 +2,15 @@
   var loadingEl = document.getElementById('gateLoading');
   var widget = document.getElementById('altchaWidget');
   var form = document.getElementById('altchaGateForm');
+  var nextInput = document.getElementById('altchaNextInput');
   var submitted = false;
   if (!widget || !form) return;
+
+  var params = new URLSearchParams(window.location.search);
+  var rawNext = params.get('next') || '/';
+  var nextPath = (rawNext.startsWith('/') && !rawNext.startsWith('//')) ? rawNext : '/';
+  if (nextInput) nextInput.value = nextPath;
+
   if (loadingEl) loadingEl.textContent = 'Prüfung läuft …';
 
   function logClient(event, detail) {
@@ -24,12 +31,12 @@
         'Accept': 'application/json'
       },
       credentials: 'same-origin',
-      body: 'altcha=' + encodeURIComponent(payload)
+      body: 'altcha=' + encodeURIComponent(payload) + '&next=' + encodeURIComponent(nextPath)
     })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (data) {
           if (r.ok) {
-            window.location.href = (data && data.redirect) ? data.redirect : '/';
+            window.location.href = (data && data.redirect) ? data.redirect : nextPath;
             return;
           }
           submitted = false;

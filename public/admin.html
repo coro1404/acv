@@ -12,9 +12,10 @@
   <div id="loginScreen">
     <div class="login-box">
       <h1>Admin</h1>
-      <p class="login-hint">Passwort aus .env (ADMIN_PASSWORD)</p>
+      <p class="login-hint">Passwort aus .env (ADMIN_PASSWORD / ADMIN_PASSWORD_HASH)</p>
       <form id="loginForm">
         <input type="password" id="loginPassword" placeholder="Passwort" required autocomplete="current-password">
+        <input type="text" id="loginTotp" placeholder="2FA-Code (6 Ziffern)" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" style="display:none">
         <button type="submit">Anmelden</button>
       </form>
       <p id="loginError" class="error" style="display:none">Falsches Passwort.</p>
@@ -24,148 +25,238 @@
     <header class="admin-header">
       <a href="/">← Zur Visitenkarte</a>
       <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
-      <button type="button" id="logoutBtn">Abmelden</button>
+      <div class="admin-header-actions">
+        <button type="button" id="togglePreviewBtn">Live-Vorschau</button>
+        <button type="button" id="logoutBtn">Abmelden</button>
+      </div>
     </header>
-    <main class="admin-main">
-      <h1>Visitenkarte bearbeiten</h1>
-      <form id="cardForm">
-        <section class="admin-section">
-          <h2>Bilder</h2>
-          <div class="image-uploads">
-            <div class="image-field">
-              <label>Header-Bild</label>
-              <div class="thumb-wrap thumb-wrap--header">
-                <img id="thumbHeader" class="thumb thumb--header" alt="Aktuelles Header-Bild">
-              </div>
-              <input type="file" id="headerImage" accept="image/jpeg,image/png">
-              <p class="current" id="currentHeader">—</p>
+    <div class="admin-layout">
+      <main class="admin-main">
+        <h1>Visitenkarte bearbeiten</h1>
+        <form id="cardForm">
+          <section class="admin-section">
+            <h2>Statistik (anonym)</h2>
+            <p class="hint">Aggregierte Zähler ohne IPs, Cookies oder User-Agents.</p>
+            <div class="stats-grid">
+              <div class="stat-card"><span class="stat-num" id="statViews">0</span><span class="stat-label">Karten-Aufrufe</span></div>
+              <div class="stat-card"><span class="stat-num" id="statVcards">0</span><span class="stat-label">vCard-Downloads</span></div>
+              <div class="stat-card"><span class="stat-num" id="statQrs">0</span><span class="stat-label">QR-Abrufe</span></div>
             </div>
-            <div class="image-field">
-              <label>Profilbild (auch Favicon)</label>
-              <div class="thumb-wrap thumb-wrap--profile">
-                <img id="thumbProfile" class="thumb thumb--profile" alt="Aktuelles Profilbild">
+            <button type="button" id="resetStatsBtn" class="btn-secondary">Zähler zurücksetzen</button>
+          </section>
+
+          <section class="admin-section">
+            <h2>Bilder</h2>
+            <div class="image-uploads">
+              <div class="image-field">
+                <label>Header-Bild</label>
+                <div class="thumb-wrap thumb-wrap--header">
+                  <img id="thumbHeader" class="thumb thumb--header" alt="Aktuelles Header-Bild">
+                </div>
+                <div class="image-actions">
+                  <input type="file" id="headerImage" accept="image/jpeg,image/png">
+                  <button type="button" class="btn-danger-sm" data-delete-image="headerImage">Löschen</button>
+                </div>
+                <p class="current" id="currentHeader">—</p>
               </div>
-              <input type="file" id="profileImage" accept="image/jpeg,image/png">
-              <p class="current" id="currentProfile">—</p>
-            </div>
-            <div class="image-field">
-              <label>Company Logo</label>
-              <div class="thumb-wrap thumb-wrap--logo">
-                <img id="thumbCompanyLogo" class="thumb thumb--logo" alt="Aktuelles Company Logo">
+              <div class="image-field">
+                <label>Profilbild (auch Favicon)</label>
+                <div class="thumb-wrap thumb-wrap--profile">
+                  <img id="thumbProfile" class="thumb thumb--profile" alt="Aktuelles Profilbild">
+                </div>
+                <div class="image-actions">
+                  <input type="file" id="profileImage" accept="image/jpeg,image/png">
+                  <button type="button" class="btn-danger-sm" data-delete-image="profileImage">Löschen</button>
+                </div>
+                <p class="current" id="currentProfile">—</p>
               </div>
-              <input type="file" id="companyLogo" accept="image/jpeg,image/png">
-              <p class="hint">Wird zentral auf dem Header-Bild angezeigt (transparenter Hintergrund z. B. PNG empfohlen).</p>
-              <p class="current" id="currentCompanyLogo">—</p>
+              <div class="image-field">
+                <label>Company Logo</label>
+                <div class="thumb-wrap thumb-wrap--logo">
+                  <img id="thumbCompanyLogo" class="thumb thumb--logo" alt="Aktuelles Company Logo">
+                </div>
+                <div class="image-actions">
+                  <input type="file" id="companyLogo" accept="image/jpeg,image/png">
+                  <button type="button" class="btn-danger-sm" data-delete-image="companyLogo">Löschen</button>
+                </div>
+                <p class="hint">Wird zentral auf dem Header-Bild angezeigt (transparenter Hintergrund z. B. PNG empfohlen). WebP wird automatisch erzeugt.</p>
+                <p class="current" id="currentCompanyLogo">—</p>
+              </div>
+              <div class="profile-options">
+                <label>Profilbild Position
+                  <select id="profileImagePosition">
+                    <option value="left">Links</option>
+                    <option value="center" selected>Mittig</option>
+                    <option value="right">Rechts</option>
+                  </select>
+                </label>
+                <label>Profilbild Form
+                  <select id="profileImageShape">
+                    <option value="round" selected>Rund</option>
+                    <option value="square">Eckig</option>
+                  </select>
+                </label>
+              </div>
             </div>
-            <div class="profile-options">
-              <label>Profilbild Position
-                <select id="profileImagePosition">
-                  <option value="left">Links</option>
-                  <option value="center" selected>Mittig</option>
-                  <option value="right">Rechts</option>
+          </section>
+
+          <section class="admin-section">
+            <h2>Texte &amp; Sprache</h2>
+            <div class="form-grid">
+              <label>Standardsprache
+                <select id="defaultLang">
+                  <option value="de">Deutsch (DE)</option>
+                  <option value="en">English (EN)</option>
                 </select>
               </label>
-              <label>Profilbild Form
-                <select id="profileImageShape">
-                  <option value="round" selected>Rund</option>
-                  <option value="square">Eckig</option>
+              <label>Claim / Tagline (DE) <input type="text" id="claim" placeholder="z. B. Ihr Partner für …"></label>
+              <label>Claim / Tagline (EN, optional) <input type="text" id="claimEn" placeholder="e.g. Your partner for …"></label>
+              <label>Vorname <input type="text" id="firstName"></label>
+              <label>Nachname <input type="text" id="lastName"></label>
+              <label>Firma <input type="text" id="company"></label>
+              <label>Position (DE) <input type="text" id="jobTitle"></label>
+              <label>Position (EN, optional) <input type="text" id="jobTitleEn" placeholder="e.g. Managing Director"></label>
+              <label>E-Mail <input type="email" id="email"></label>
+              <label>Private E-Mail-Adresse (nur vCard) <input type="email" id="privateEmail" placeholder="privat@example.com"></label>
+              <label>Mobiltelefon <input type="tel" id="phone"></label>
+              <label>Bürotelefon (optional) <input type="tel" id="workPhone" placeholder="+49 30 …"></label>
+              <label>Fax (optional) <input type="tel" id="fax"></label>
+              <label>Website <input type="url" id="website" placeholder="https://…"></label>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <h2>Adresse &amp; vCard</h2>
+            <p class="hint">Firma postalisch ist der führende Firmenname für die postalische Anschrift (Karte und vCard). Land wird auf der Karte nicht angezeigt.</p>
+            <div class="form-grid">
+              <label>Firma postalisch <input type="text" id="companyPostal" placeholder="Firmenname für Anschrift"></label>
+              <label>Straße <input type="text" id="street"></label>
+              <label>PLZ <input type="text" id="zip"></label>
+              <label>Ort <input type="text" id="city"></label>
+              <label>Land <input type="text" id="country"></label>
+              <label>Standort <input type="text" id="location" placeholder="z. B. Stadt / Region"></label>
+              <label>Geburtstag <input type="text" id="birthday" placeholder="TT.MM oder TT.MM.JJJJ"></label>
+              <label>vCard-Version
+                <select id="vcardVersion">
+                  <option value="3.0">vCard 3.0 (maximale Kompatibilität)</option>
+                  <option value="4.0">vCard 4.0 (modern, native BDAY)</option>
                 </select>
               </label>
+              <label>Notiz (nur vCard) <textarea id="note" rows="3" placeholder="Optionale Notiz für die vCard"></textarea></label>
             </div>
-          </div>
-        </section>
-        <section class="admin-section">
-          <h2>Texte</h2>
-          <div class="form-grid">
-            <label>Claim / Tagline <input type="text" id="claim" placeholder="z. B. Ihr Partner für …"></label>
-            <label>Vorname <input type="text" id="firstName"></label>
-            <label>Nachname <input type="text" id="lastName"></label>
-            <label>Firma <input type="text" id="company"></label>
-            <label>Position <input type="text" id="jobTitle"></label>
-            <label>E-Mail <input type="email" id="email"></label>
-            <label>Private E-Mail-Adresse <input type="email" id="privateEmail" placeholder="privat@example.com"></label>
-            <label>Telefon <input type="tel" id="phone"></label>
-            <label>Website <input type="url" id="website" placeholder="https://…"></label>
-          </div>
-        </section>
-        <section class="admin-section">
-          <h2>Adresse</h2>
-          <p class="hint">Firma postalisch ist der führende Firmenname für die postalische Anschrift (Karte und vCard). Land wird auf der Karte nicht angezeigt.</p>
-          <div class="form-grid">
-            <label>Firma postalisch <input type="text" id="companyPostal" placeholder="Firmenname für Anschrift"> <span class="hint-inline">Leitender Name für Firmenanschrift</span></label>
-            <label>Straße <input type="text" id="street"></label>
-            <label>PLZ <input type="text" id="zip"></label>
-            <label>Ort <input type="text" id="city"></label>
-            <label>Land <input type="text" id="country"></label>
-            <label>Standort <input type="text" id="location" placeholder="z. B. Stadt / Region"> <span class="hint-inline">Wird auf der Karte unter der Adresse angezeigt.</span></label>
-            <label>Geburtstag <input type="text" id="birthday" placeholder="TT.MM oder TT.MM.JJJJ"></label>
-          </div>
-          <p class="hint">Geburtstag: optional, nur Tag.Monat (z. B. 15.4) oder Tag.Monat.Jahr (z. B. 15.4.1990). Erscheint in der heruntergeladenen vCard.</p>
-        </section>
-        <section class="admin-section">
-          <h2>ALTCHA-Schutz</h2>
-          <p class="hint">Schützt den Zugriff auf die Karte und den vCard-Download vor Bots. Bei Aktivierung muss zuerst ALTCHA gelöst werden.</p>
-          <label class="toggle-wrap">
-            <input type="checkbox" id="altchaProtected" autocomplete="off">
-            <span class="toggle-slider"></span>
-            <span class="toggle-label">Seite durch ALTCHA schützen</span>
-          </label>
-          <div id="altchaKeysWrap" class="altcha-keys-wrap" style="display:none">
-            <label>ALTCHA Secret Key <input type="password" id="altchaSecret" placeholder="starker geheimer Schlüssel"></label>
-          </div>
-        </section>
-        <section class="admin-section">
-          <h2>Sichtbarkeit / Suchmaschinen</h2>
-          <p class="hint">Standard: nicht indizieren. Wenn aktiviert, wird die Karte suchmaschinenfreundlich ausgeliefert (Meta, Open Graph, Canonical).</p>
-          <label class="toggle-wrap">
-            <input type="checkbox" id="allowIndexing" autocomplete="off">
-            <span class="toggle-slider"></span>
-            <span class="toggle-label">Von Suchmaschinen indexieren lassen</span>
-          </label>
-        </section>
-        <section class="admin-section">
-          <h2>Farben</h2>
-          <p class="hint">Vorlage wählen oder unten individuell anpassen.</p>
-          <div class="color-presets">
-            <button type="button" class="color-preset-btn" data-preset="dark">Dunkel elegant</button>
-            <button type="button" class="color-preset-btn" data-preset="light">Hell elegant</button>
-            <button type="button" class="color-preset-btn" data-preset="blue">Klassisch blau</button>
-            <button type="button" class="color-preset-btn" data-preset="forest">Dunkel Grün</button>
-            <button type="button" class="color-preset-btn" data-preset="warm">Warm Terrakotta</button>
-            <button type="button" class="color-preset-btn" data-preset="slate">Slate Indigo</button>
-            <button type="button" class="color-preset-btn" data-preset="midnight">Midnight</button>
-            <button type="button" class="color-preset-btn" data-preset="burgundy">Burgunder</button>
-            <button type="button" class="color-preset-btn" data-preset="navy">Navy</button>
-            <button type="button" class="color-preset-btn" data-preset="charcoal">Charcoal</button>
-            <button type="button" class="color-preset-btn" data-preset="sage">Sage</button>
-            <button type="button" class="color-preset-btn" data-preset="cream">Creme</button>
-          </div>
-          <div class="color-grid">
-            <label>Primär <input type="color" id="primary" value="#1a1a2e"></label>
-            <label>Sekundär <input type="color" id="secondary" value="#16213e"></label>
-            <label>Akzent <input type="color" id="accent" value="#0f3460"></label>
-            <label>Text <input type="color" id="text" value="#eaeaea"></label>
-            <label>Text gedämpft <input type="color" id="textMuted" value="#a0a0a0"></label>
-          </div>
-        </section>
-        <section class="admin-section">
-          <h2>Social & Links</h2>
-          <p class="hint">URL leer lassen, um den Eintrag nicht anzuzeigen.</p>
-          <div class="social-fields" id="socialFields"></div>
-        </section>
-        <section class="admin-section">
-          <h2>QR-Code</h2>
-          <p class="hint">QR-Code zur Profil-URL mit Profilbild in der Mitte. URL anpassen und Bild lädt automatisch.</p>
-          <label>Profil-URL (z. B. https://deine-domain.de)
-            <input type="url" id="profileUrl" placeholder="https://…">
-          </label>
-          <div class="qrcode-wrap">
-            <img id="qrcodeImage" alt="QR-Code" class="qrcode-img">
-            <a id="qrcodeDownload" href="#" download="visitenkarte-qr.png" class="qrcode-dl">QR-Code herunterladen</a>
-          </div>
-        </section>
-      </form>
-    </main>
+          </section>
+
+          <section class="admin-section">
+            <h2>PGP Public Key</h2>
+            <p class="hint">Optionaler ASCII-armored PGP Public Key (Download unter <code>/api/pgp</code> und verlinkt in der vCard).</p>
+            <p class="current" id="pgpStatus">Kein Schlüssel hinterlegt.</p>
+            <textarea id="pgpKeyInput" rows="5" class="mono-input" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----&#10;…&#10;-----END PGP PUBLIC KEY BLOCK-----"></textarea>
+            <div class="inline-actions">
+              <button type="button" id="savePgpBtn" class="btn-secondary">PGP-Key speichern</button>
+              <button type="button" id="deletePgpBtn" class="btn-danger-sm">PGP-Key löschen</button>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <h2>ALTCHA v2 Bot-Schutz (PBKDF2/SHA-256)</h2>
+            <p class="hint">Schützt E-Mail/Telefon-Abruf und vCard-Download. Empfohlen: <strong>Nur Aktionen schützen</strong> (Karte lädt sofort, Link-Vorschauen funktionieren).</p>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="altchaProtected" autocomplete="off">
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">ALTCHA-Schutz aktivieren</span>
+            </label>
+            <div id="altchaKeysWrap" class="altcha-keys-wrap" style="display:none">
+              <label>Schutz-Modus
+                <select id="altchaMode">
+                  <option value="actions">Nur Aktionen schützen (empfohlen)</option>
+                  <option value="gate">Gesamte Seite blockieren (Voll-Gate)</option>
+                </select>
+              </label>
+              <p class="hint" id="altchaSecretStatus">Status: —</p>
+              <label>Neuer ALTCHA Secret Key (leer lassen = bestehenden behalten)
+                <input type="password" id="altchaSecret" placeholder="leer lassen, um aktuellen Key zu behalten">
+              </label>
+              <div>
+                <button type="button" id="rotateAltchaSecretBtn" class="btn-secondary">Neuen Secret Key generieren</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <h2>NFC / Event Share-Links</h2>
+            <p class="hint">Zeitlich begrenzte Links (<code>/c/&lt;token&gt;</code>) mit Nutzungszähler und optionalem CAPTCHA-Bypass für echte Kontakte.</p>
+            <div class="token-create-row">
+              <input type="text" id="tokenLabel" placeholder="Name (z. B. Messe Berlin)">
+              <input type="number" id="tokenHours" min="0" max="8760" value="72" title="Gültigkeit in Stunden (0 = unbegrenzt)">
+              <label class="inline-check"><input type="checkbox" id="tokenBypass" checked> CAPTCHA umgehen</label>
+              <button type="button" id="createTokenBtn" class="btn-secondary">Link erstellen</button>
+            </div>
+            <div id="tokensList" class="tokens-list"></div>
+          </section>
+
+          <section class="admin-section">
+            <h2>Sichtbarkeit / Suchmaschinen</h2>
+            <p class="hint">Standard: nicht indizieren. Wenn aktiviert, werden Meta-Tags, dynamisches OG-Image (1200×630) und JSON-LD ausgeliefert.</p>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="allowIndexing" autocomplete="off">
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Von Suchmaschinen indexieren lassen</span>
+            </label>
+          </section>
+
+          <section class="admin-section">
+            <h2>Farben</h2>
+            <p class="hint">Vorlage wählen oder individuell anpassen. Button-Textfarbe passt sich automatisch für guten Kontrast an.</p>
+            <div class="color-presets">
+              <button type="button" class="color-preset-btn" data-preset="dark">Dunkel elegant</button>
+              <button type="button" class="color-preset-btn" data-preset="light">Hell elegant</button>
+              <button type="button" class="color-preset-btn" data-preset="blue">Klassisch blau</button>
+              <button type="button" class="color-preset-btn" data-preset="forest">Dunkel Grün</button>
+              <button type="button" class="color-preset-btn" data-preset="warm">Warm Terrakotta</button>
+              <button type="button" class="color-preset-btn" data-preset="slate">Slate Indigo</button>
+              <button type="button" class="color-preset-btn" data-preset="midnight">Midnight</button>
+              <button type="button" class="color-preset-btn" data-preset="burgundy">Burgunder</button>
+              <button type="button" class="color-preset-btn" data-preset="navy">Navy</button>
+              <button type="button" class="color-preset-btn" data-preset="charcoal">Charcoal</button>
+              <button type="button" class="color-preset-btn" data-preset="sage">Sage</button>
+              <button type="button" class="color-preset-btn" data-preset="cream">Creme</button>
+            </div>
+            <div class="color-grid">
+              <label>Primär <input type="color" id="primary" value="#1a1a2e"></label>
+              <label>Sekundär <input type="color" id="secondary" value="#16213e"></label>
+              <label>Akzent <input type="color" id="accent" value="#0f3460"></label>
+              <label>Text <input type="color" id="text" value="#eaeaea"></label>
+              <label>Text gedämpft <input type="color" id="textMuted" value="#a0a0a0"></label>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <h2>Social &amp; Links</h2>
+            <p class="hint">URL leer lassen, um den Eintrag nicht anzuzeigen. Reihenfolge mit ↑/↓ ändern.</p>
+            <div class="social-fields" id="socialFields"></div>
+          </section>
+
+          <section class="admin-section">
+            <h2>QR-Code</h2>
+            <p class="hint">QR-Code zur Profil-URL mit Profilbild in der Mitte. URL anpassen und Bild lädt automatisch.</p>
+            <label>Profil-URL (z. B. https://deine-domain.de)
+              <input type="url" id="profileUrl" placeholder="https://…">
+            </label>
+            <div class="qrcode-wrap">
+              <img id="qrcodeImage" alt="QR-Code" class="qrcode-img">
+              <a id="qrcodeDownload" href="#" download="visitenkarte-qr.png" class="qrcode-dl">QR-Code herunterladen</a>
+            </div>
+          </section>
+        </form>
+      </main>
+      <aside id="previewPane" class="preview-pane" style="display:none">
+        <div class="preview-pane-header">
+          <span>Live-Vorschau</span>
+          <button type="button" id="refreshPreviewBtn" class="btn-secondary">Aktualisieren</button>
+        </div>
+        <iframe id="previewFrame" title="Visitenkarten-Vorschau" src="about:blank"></iframe>
+      </aside>
+    </div>
   </div>
   <script src="/js/icons.js"></script>
   <script src="/js/admin.js"></script>

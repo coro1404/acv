@@ -12,9 +12,10 @@
 <body class="gate-page">
   <div class="gate-box">
     <h1 class="gate-title">Digitale Visitenkarte</h1>
-    <p class="gate-hint">Bitte bestätigen Sie, dass Sie kein Roboter sind, um die Visitenkarte anzuzeigen.</p>
+    <p class="gate-hint">Bitte bestätigen Sie, dass Sie kein Roboter sind, um fortzufahren.</p>
     <form id="altchaGateForm" method="post" action="/api/altcha-gate">
-      <altcha-widget id="altchaWidget" challengeurl="/api/altcha-challenge" name="altcha" auto="onload" hidefooter></altcha-widget>
+      <input type="hidden" name="next" id="altchaNextInput" value="/">
+      <altcha-widget id="altchaWidget" challenge="/api/altcha-challenge" name="altcha" auto="onload" hidefooter></altcha-widget>
     </form>
     <p class="gate-loading" id="gateLoading">Laden…</p>
   </div>
